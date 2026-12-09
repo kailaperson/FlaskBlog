@@ -30,6 +30,36 @@ LOCKOUT_DURATION = 900  # 15 minutes in seconds
 CODE_EXPIRY = 900  # 15 minutes in seconds
 
 
+def construct_password_reset_email(username, email, password_reset_code):
+    message = EmailMessage()
+    message.set_content(
+        f"Hi {username},\nForgot your password? No problem.\nHere is your password reset code:\n{password_reset_code}"
+    )
+    message.add_alternative(
+        f"""\
+        <html>
+        <body style="font-family: Arial, sans-serif;">
+        <div style="max-width: 600px;margin: 0 auto;background-color: #ffffff;padding: 20px; border-radius:0.5rem;">
+            <div style="text-align: center;">
+            <h1 style="color: #F43F5E;">Password Reset</h1>
+            <p>Hello, {username}.</p>
+            <p>We received a request to reset your password for your account. If you did not request this, please ignore this email.</p>
+            <p>To reset your password, enter the following code in the app:</p>
+            <span style="display: inline-block; background-color: #e0e0e0; color: #000000;padding: 10px 20px;font-size: 24px;font-weight: bold; border-radius: 0.5rem;">{password_reset_code}</span>
+            <p style="font-family: Arial, sans-serif; font-size: 16px;">This code will expire in 15 minutes.</p>
+            <p>Thank you for using {Settings.APP_NAME}.</p>
+            </div>
+        </div>
+        </body>
+        </html>
+    """,
+        subtype="html",
+    )
+    message["Subject"] = "Forget Password?"
+    message["From"] = Settings.SMTP_MAIL
+    message["To"] = email
+    return message
+
 @password_reset_blueprint.route(
     "/password-reset/codesent=<code_sent>", methods=["GET", "POST"]
 )
@@ -215,34 +245,11 @@ def password_reset(code_sent):
                     server.starttls(context=context)
                     server.ehlo()
                     server.login(Settings.SMTP_MAIL, Settings.SMTP_PASSWORD)
-
-                    message = EmailMessage()
-                    message.set_content(
-                        f"Hi {username},\nForgot your password? No problem.\nHere is your password reset code:\n{password_reset_code}"
+                    message = construct_password_reset_email(
+                        username,
+                        email,
+                        password_reset_code,
                     )
-                    message.add_alternative(
-                        f"""\
-                        <html>
-                        <body style="font-family: Arial, sans-serif;">
-                        <div style="max-width: 600px;margin: 0 auto;background-color: #ffffff;padding: 20px; border-radius:0.5rem;">
-                            <div style="text-align: center;">
-                            <h1 style="color: #F43F5E;">Password Reset</h1>
-                            <p>Hello, {username}.</p>
-                            <p>We received a request to reset your password for your account. If you did not request this, please ignore this email.</p>
-                            <p>To reset your password, enter the following code in the app:</p>
-                            <span style="display: inline-block; background-color: #e0e0e0; color: #000000;padding: 10px 20px;font-size: 24px;font-weight: bold; border-radius: 0.5rem;">{password_reset_code}</span>
-                            <p style="font-family: Arial, sans-serif; font-size: 16px;">This code will expire in 15 minutes.</p>
-                            <p>Thank you for using {Settings.APP_NAME}.</p>
-                            </div>
-                        </div>
-                        </body>
-                        </html>
-                    """,
-                        subtype="html",
-                    )
-                    message["Subject"] = "Forget Password?"
-                    message["From"] = Settings.SMTP_MAIL
-                    message["To"] = email
                     server.send_message(message)
                     server.quit()
                     Log.success(
