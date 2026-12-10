@@ -29,6 +29,48 @@ MAX_VERIFY_ATTEMPTS = 5
 LOCKOUT_DURATION = 900  # 15 minutes in seconds
 CODE_EXPIRY = 900  # 15 minutes in seconds
 
+def construct_verification_email(username, email, verification_code):
+    message = EmailMessage()
+    message.set_content(
+        f"Hi {username},\nHere is your account verification code:\n{verification_code}"
+    )
+    message.add_alternative(
+        f"""\
+                <html>
+                <body>
+                    <div
+                    style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff; padding: 20px; border-radius:0.5rem;"
+                    >
+                    <div style="text-align: center;">
+                        <h1 style="color: #F43F5E;">Thank you for creating an account!</h1>
+                        <p style="font-size: 16px;">
+                        Hello, {username}.
+                        </p>
+                        <p style="font-size: 16px;">
+                        Please enter the verification code below to verify your account.
+                        </p>
+                        <div
+                        style="background-color: #f0f0f0; padding: 10px; border-radius: 5px; margin: 20px 0;"
+                        >
+                        <p style="font-size: 24px; font-weight: bold; margin: 0;">
+                            {verification_code}
+                        </p>
+                        </div>
+                        <p style="font-size: 14px; color: #888888;">
+                        This verification code expires in 15 minutes. Please do not share this code with anyone.
+                        </p>
+                    </div>
+                    </div>
+                </body>
+                </html>
+            """,
+        subtype="html",
+    )
+    message["Subject"] = f"Verify your {Settings.APP_NAME} account!"
+    message["From"] = Settings.SMTP_MAIL
+    message["To"] = email
+    return message
+
 
 @verify_user_blueprint.route(
     "/verify-user/codesent=<code_sent>", methods=["GET", "POST"]
@@ -178,46 +220,11 @@ def verify_user(code_sent):
                         server.ehlo()
                         server.login(Settings.SMTP_MAIL, Settings.SMTP_PASSWORD)
 
-                        message = EmailMessage()
-                        message.set_content(
-                            f"Hi {username},\nHere is your account verification code:\n{verification_code}"
+                        message = construct_verification_email(
+                            username,
+                            user.email,
+                            verification_code,
                         )
-                        message.add_alternative(
-                            f"""\
-                                    <html>
-                                    <body>
-                                        <div
-                                        style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff; padding: 20px; border-radius:0.5rem;"
-                                        >
-                                        <div style="text-align: center;">
-                                            <h1 style="color: #F43F5E;">Thank you for creating an account!</h1>
-                                            <p style="font-size: 16px;">
-                                            Hello, {username}.
-                                            </p>
-                                            <p style="font-size: 16px;">
-                                            Please enter the verification code below to verify your account.
-                                            </p>
-                                            <div
-                                            style="background-color: #f0f0f0; padding: 10px; border-radius: 5px; margin: 20px 0;"
-                                            >
-                                            <p style="font-size: 24px; font-weight: bold; margin: 0;">
-                                                {verification_code}
-                                            </p>
-                                            </div>
-                                            <p style="font-size: 14px; color: #888888;">
-                                            This verification code expires in 15 minutes. Please do not share this code with anyone.
-                                            </p>
-                                        </div>
-                                        </div>
-                                    </body>
-                                    </html>
-                                """,
-                            subtype="html",
-                        )
-                        message["Subject"] = f"Verify your {Settings.APP_NAME} account!"
-                        message["From"] = Settings.SMTP_MAIL
-                        message["To"] = user.email
-
                         server.send_message(message)
                         server.quit()
                         Log.success(
