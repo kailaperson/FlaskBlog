@@ -1,6 +1,4 @@
 import os
-import smtplib
-import ssl
 import time
 from email.message import EmailMessage
 from random import randint
@@ -21,6 +19,7 @@ from utils.flash_message import flash_message
 from utils.forms.verify_user_form import VerifyUserForm
 from utils.log import Log
 from utils.route_guards import login_required
+from utils.smtp import create_smtp_connection
 
 verify_user_blueprint = Blueprint("verify_user", __name__)
 
@@ -213,12 +212,7 @@ def verify_user(code_sent):
                     session["verify_user_attempts"] = 0
 
                     try:
-                        context = ssl.create_default_context()
-                        server = smtplib.SMTP(Settings.SMTP_SERVER, Settings.SMTP_PORT)
-                        server.ehlo()
-                        server.starttls(context=context)
-                        server.ehlo()
-                        server.login(Settings.SMTP_MAIL, Settings.SMTP_PASSWORD)
+                        server = create_smtp_connection()
 
                         message = construct_verification_email(
                             username,

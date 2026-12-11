@@ -1,6 +1,4 @@
 import os
-import smtplib
-import ssl
 import time
 from email.message import EmailMessage
 from random import randint
@@ -21,6 +19,7 @@ from settings import Settings
 from utils.flash_message import flash_message
 from utils.forms.password_reset_form import PasswordResetForm
 from utils.log import Log
+from utils.smtp import create_smtp_connection
 
 password_reset_blueprint = Blueprint("password_reset", __name__)
 
@@ -239,12 +238,7 @@ def password_reset(code_sent):
                 session["password_reset_attempts"] = 0
 
                 try:
-                    context = ssl.create_default_context()
-                    server = smtplib.SMTP(Settings.SMTP_SERVER, Settings.SMTP_PORT)
-                    server.ehlo()
-                    server.starttls(context=context)
-                    server.ehlo()
-                    server.login(Settings.SMTP_MAIL, Settings.SMTP_PASSWORD)
+                    server = create_smtp_connection()
                     message = construct_password_reset_email(
                         username,
                         email,
