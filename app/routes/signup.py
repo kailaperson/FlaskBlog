@@ -1,5 +1,3 @@
-import smtplib
-import ssl
 from email.message import EmailMessage
 
 from flask import (
@@ -20,6 +18,7 @@ from utils.flash_message import flash_message
 from utils.forms.sign_up_form import SignUpForm
 from utils.log import Log
 from utils.time import current_time_stamp
+from utils.smtp import create_smtp_connection
 
 sign_up_blueprint = Blueprint("signup", __name__)
 
@@ -97,14 +96,7 @@ def signup():
 
                             # Send welcome email (with error handling)
                             try:
-                                context = ssl.create_default_context()
-                                server = smtplib.SMTP(
-                                    Settings.SMTP_SERVER, Settings.SMTP_PORT
-                                )
-                                server.ehlo()
-                                server.starttls(context=context)
-                                server.ehlo()
-                                server.login(Settings.SMTP_MAIL, Settings.SMTP_PASSWORD)
+                                server = create_smtp_connection()
 
                                 mail = EmailMessage()
                                 mail.set_content(
