@@ -29,6 +29,16 @@ LOCKOUT_DURATION = 900  # 15 minutes in seconds
 CODE_EXPIRY = 900  # 15 minutes in seconds
 
 
+def clear_password_reset_session(clear_lockout=False):
+    session.pop("password_reset_code", None)
+    session.pop("password_reset_username", None)
+    session.pop("password_reset_timestamp", None)
+    session.pop("password_reset_attempts", None)
+
+    if clear_lockout:
+        session.pop("password_reset_lockout_until", None)
+
+
 def construct_password_reset_email(username, email, password_reset_code):
     message = EmailMessage()
     message.set_content(
@@ -103,10 +113,7 @@ def password_reset(code_sent):
             # Check code expiry
             code_timestamp = session.get("password_reset_timestamp", 0)
             if time.time() - code_timestamp > CODE_EXPIRY:
-                session.pop("password_reset_code", None)
-                session.pop("password_reset_username", None)
-                session.pop("password_reset_timestamp", None)
-                session.pop("password_reset_attempts", None)
+                clear_password_reset_session()
                 flash_message(
                     page="password_reset",
                     message="code_expired",
@@ -141,12 +148,7 @@ def password_reset(code_sent):
                             )
                         else:
                             # Clear all password reset session data
-                            session.pop("password_reset_code", None)
-                            session.pop("password_reset_username", None)
-                            session.pop("password_reset_timestamp", None)
-                            session.pop("password_reset_attempts", None)
-                            session.pop("password_reset_lockout_until", None)
-
+                            clear_password_reset_session(clear_lockout=True)
                             user.password = encryption.hash(password)
                             db.session.commit()
 

@@ -28,6 +28,16 @@ MAX_VERIFY_ATTEMPTS = 5
 LOCKOUT_DURATION = 900  # 15 minutes in seconds
 CODE_EXPIRY = 900  # 15 minutes in seconds
 
+
+def clear_verification_session(clear_lockout=False):
+    session.pop("verification_code", None)
+    session.pop("verification_code_timestamp", None)
+    session.pop("verify_user_attempts", None)
+
+    if clear_lockout:
+        session.pop("verify_user_lockout_until", None)
+
+
 def construct_verification_email(username, email, verification_code):
     message = EmailMessage()
     message.set_content(
@@ -121,9 +131,7 @@ def verify_user(code_sent):
                 # Check code expiry
                 code_timestamp = session.get("verification_code_timestamp", 0)
                 if time.time() - code_timestamp > CODE_EXPIRY:
-                    session.pop("verification_code", None)
-                    session.pop("verification_code_timestamp", None)
-                    session.pop("verify_user_attempts", None)
+                    clear_verification_session()
                     flash_message(
                         page="verify_user",
                         message="code_expired",
@@ -134,10 +142,7 @@ def verify_user(code_sent):
 
                 if code == session.get("verification_code"):
                     # Clear verification session data
-                    session.pop("verification_code", None)
-                    session.pop("verification_code_timestamp", None)
-                    session.pop("verify_user_attempts", None)
-                    session.pop("verify_user_lockout_until", None)
+                    clear_verification_session(clear_lockout=True)
 
                     user.is_verified = "True"
                     db.session.commit()
