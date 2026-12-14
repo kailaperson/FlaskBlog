@@ -18,6 +18,7 @@ from flask import Blueprint, redirect, render_template, session
 from models import Post
 from utils.log import Log
 from utils.paginate import paginate_query
+from utils.post_to_tuple import post_to_tuple
 
 index_blueprint = Blueprint("index", __name__)
 
@@ -55,23 +56,7 @@ def index(by="hot", sort="desc"):
 
     posts_objects, page, total_pages = paginate_query(query)
 
-    posts = [
-        (
-            p.id,
-            p.title,
-            p.tags,
-            p.content,
-            p.banner,
-            p.author,
-            p.views,
-            p.time_stamp,
-            p.last_edit_time_stamp,
-            p.category,
-            p.url_id,
-            p.abstract,
-        )
-        for p in posts_objects
-    ]
+    posts = [post_to_tuple(p) for p in posts_objects]
 
     display_by = by
     if by == "time_stamp":
