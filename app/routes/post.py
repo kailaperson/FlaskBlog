@@ -23,6 +23,33 @@ from utils.time import current_time_stamp
 post_blueprint = Blueprint("post", __name__)
 
 
+def create_comment_submission(post, url_id, username, comment_text, language):
+    comment_text = escape(comment_text)
+
+    new_comment = Comment(
+        post_id=post.id,
+        comment=comment_text,
+        username=username,
+        time_stamp=current_time_stamp(),
+    )
+
+    db.session.add(new_comment)
+    db.session.commit()
+
+    Log.success(
+        f'User: "{username}" commented to post: "{url_id}"',
+    )
+
+    add_points(5, username)
+
+    flash_message(
+        page="post",
+        message="success",
+        category="success",
+        language=language,
+    )
+
+
 @post_blueprint.route("/post/<url_id>", methods=["GET", "POST"])
 @post_blueprint.route("/post/<slug>-<url_id>", methods=["GET", "POST"])
 def post(url_id=None, slug=None):
@@ -57,28 +84,12 @@ def post(url_id=None, slug=None):
                 delete_comment(request.form["comment_id"], session.get("username"))
                 return redirect(url_for("post.post", url_id=url_id, slug=post_slug))
 
-            comment_text = escape(request.form["comment"])
-
-            new_comment = Comment(
-                post_id=post.id,
-                comment=comment_text,
-                username=session["username"],
-                time_stamp=current_time_stamp(),
-            )
-            db.session.add(new_comment)
-            db.session.commit()
-
-            Log.success(
-                f'User: "{session["username"]}" commented to post: "{url_id}"',
-            )
-
-            add_points(5, session["username"])
-
-            flash_message(
-                page="post",
-                message="success",
-                category="success",
-                language=session.get("language", "en"),
+            create_comment_submission(
+                post,
+                url_id,
+                session["username"],
+                request.form["comment"],
+                session.get("language", "en"),
             )
 
             return redirect(url_for("post.post", url_id=url_id))
