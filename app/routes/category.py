@@ -10,6 +10,7 @@ from sqlalchemy import func
 from models import Post
 from utils.log import Log
 from utils.paginate import paginate_query
+from utils.post_to_tuple import post_to_tuple
 
 category_blueprint = Blueprint("category", __name__)
 
@@ -63,23 +64,7 @@ def category(category, by="time_stamp", sort="desc"):
 
     posts_objects, page, total_pages = paginate_query(query)
 
-    posts = [
-        (
-            p.id,
-            p.title,
-            p.tags,
-            p.content,
-            p.banner,
-            p.author,
-            p.views,
-            p.time_stamp,
-            p.last_edit_time_stamp,
-            p.category,
-            p.url_id,
-            p.abstract,
-        )
-        for p in posts_objects
-    ]
+    posts = [post_to_tuple(p) for p in posts_objects]
 
     display_by = by
     if by == "time_stamp":
